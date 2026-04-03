@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>符号学文献助读</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+<!-- 工具栏 -->
+<div id="toolbar">
+  <span class="logo" id="btn-home">🤔小艾符号学助读</span>
+
+  <!-- 阅读器专属工具组 -->
+  <div id="toolbar-reader-group" style="display:none;align-items:center;gap:8px">
+    <button class="toolbar-btn back-btn" id="btn-back">← 返回</button>
+    <div class="sep"></div>
+    <button class="toggle-btn" id="toggle-highlight"><span class="dot"></span>术语高亮</button>
+    <button class="toggle-btn" id="toggle-translation"><span class="dot"></span>显示译文</button>
+    <div class="sep"></div>
+    <button class="toolbar-btn" id="btn-glossary">术语库</button>
+    <button class="toolbar-btn" id="btn-summary">批注汇总</button>
+  </div>
+
+  <div class="toolbar-spacer"></div>
+  <span id="read-progress" style="display:none;font-size:11px;color:var(--text-muted)"></span>
+  <span id="ai-status">AI 未连接</span>
+  <button class="toolbar-btn" id="btn-darkmode" title="切换黑夜模式">🌙</button>
+
+  <!-- 文献库专属 -->
+  <button class="toolbar-btn primary" id="btn-upload">+ 添加文献</button>
+</div>
+
+<!-- 主内容区 -->
+<div id="main">
+
+  <!-- 文献库视图 -->
+  <div id="library-view" class="active">
+    <div id="shelf-sidebar"></div>
+    <div id="library-main">
+      <div class="library-header">
+        <h1>文献库</h1>
+        <div class="lib-controls">
+          <div class="sort-dropdown-wrap">
+            <button class="sort-dropdown-btn" id="sort-dropdown-btn">
+              <span id="sort-label">最新导入</span> ▾
+            </button>
+            <div class="sort-dropdown-menu" id="sort-dropdown-menu" style="display:none">
+              <div class="sort-opt" data-sort="created_at">最新导入</div>
+              <div class="sort-opt" data-sort="last_opened">最近阅读</div>
+              <div class="sort-opt" data-sort="read_count">阅读次数</div>
+              <div class="sort-opt" data-sort="title_asc">标题 A-Z</div>
+              <div class="sort-opt" data-sort="title_desc">标题 Z-A</div>
+              <div class="sort-opt" data-sort="year">发表时间</div>
+            </div>
+          </div>
+          <div class="filter-wrap">
+            <input class="filter-input" id="filter-input" placeholder="🔍 关键词、作者、年份…">
+            <button class="filter-adv-btn" id="filter-adv-btn" title="高级筛选">⚙</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-adv-panel" id="filter-adv-panel" style="display:none">
+        <div class="filter-row">
+          <input class="filter-field" id="f-author" placeholder="作者">
+          <input class="filter-field" id="f-year-from" type="number" placeholder="年份起" style="width:90px">
+          <input class="filter-field" id="f-year-to"   type="number" placeholder="年份止" style="width:90px">
+          <select class="filter-field" id="f-category">
+            <option value="">所有类别</option>
+            <option value="符号学">符号学</option>
+            <option value="语言学">语言学</option>
+            <option value="传播学">传播学</option>
+            <option value="哲学">哲学</option>
+            <option value="文学批评">文学批评</option>
+            <option value="媒体研究">媒体研究</option>
+            <option value="认知科学">认知科学</option>
+            <option value="人类学">人类学</option>
+            <option value="社会学">社会学</option>
+            <option value="艺术理论">艺术理论</option>
+            <option value="其他">其他</option>
+          </select>
+          <label class="filter-check"><input type="checkbox" id="f-unread"> 仅未读</label>
+          <button class="filter-clear-btn" id="filter-clear-btn">清空</button>
+        </div>
+      </div>
+      <div class="paper-grid" id="paper-grid">
+        <div class="empty-library">
+          <div style="font-size:32px">📚</div>
+          <p>暂无文献，点击右上角「添加文献」开始</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阅读视图 -->
+  <div id="reader-view">
+    <!-- 猫咪阅读进度条 -->
+    <div id="cat-progress-bar">
+      <div id="cat-progress-track">
+        <div id="cat-progress-fill"></div>
+        <div id="cat-runner">📖</div>
+      </div>
+      <span id="cat-progress-pct">0%</span>
+    </div>
+
+    <div id="reader-content-row">
+    <!-- 左侧阅读区 -->
+    <div id="reading-pane">
+      <div id="paper-header">
+        <h1 id="paper-title">—</h1>
+        <div class="meta" id="paper-meta"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" id="paper-ai-actions"></div>
+      </div>
+      <div id="clean-progress" style="display:none">
+        <div class="clean-progress-bar-wrap">
+          <div class="clean-progress-bar" id="clean-progress-bar"></div>
+        </div>
+        <div class="clean-progress-label" id="clean-progress-label"></div>
+      </div>
+      <div id="paragraphs-container"></div>
+    </div>
+
+    <!-- 右侧边栏 -->
+    <div id="sidebar">
+      <div class="sidebar-tabs">
+        <div class="sidebar-tab active" data-tab="annotations">批注</div>
+        <div class="sidebar-tab" data-tab="links">互文</div>
+      </div>
+      <div class="sidebar-content" id="sidebar-annotations">
+        <div class="sidebar-empty">点击段落右侧的批注按钮添加批注</div>
+      </div>
+      <div class="sidebar-content" id="sidebar-links" style="display:none">
+        <div class="sidebar-empty">点击段落右侧的互文按钮建立关联</div>
+      </div>
+    </div>
+    </div><!-- end reader-content-row -->
+  </div>
+
+  <!-- 批注汇总视图 -->
+  <div id="summary-view">
+    <div class="summary-header">
+      <h1>批注汇总</h1>
+      <div class="summary-filter">
+        <button class="filter-btn active" data-tag="">全部</button>
+        <button class="filter-btn" data-tag="想法">想法</button>
+        <button class="filter-btn" data-tag="疑问">疑问</button>
+        <button class="filter-btn" data-tag="关联">关联</button>
+      </div>
+      <button class="toolbar-btn" id="btn-export-all">导出 Markdown</button>
+    </div>
+    <div id="summary-list"></div>
+  </div>
+
+</div>
+
+<!-- 术语弹出卡片 -->
+<div id="term-popup">
+  <div class="popup-term" id="popup-term-name"></div>
+  <span class="popup-cat" id="popup-term-cat"></span>
+  <div class="popup-def" id="popup-term-def"></div>
+  <div class="popup-ref" id="popup-term-ref"></div>
+</div>
+
+<!-- 术语库模态框 -->
+<div id="glossary-modal">
+  <div class="glossary-box">
+    <div class="glossary-header">
+      <h2>术语库</h2>
+      <button class="toolbar-btn" id="btn-close-glossary">关闭</button>
+    </div>
+    <div class="glossary-body">
+      <div class="glossary-add-form">
+        <input type="text" class="term-input" id="new-term" placeholder="术语">
+        <select id="new-term-cat">
+          <option value="theory">理论框架</option>
+          <option value="name">人名</option>
+          <option value="concept">核心概念</option>
+        </select>
+        <input type="text" class="def-input" id="new-term-def" placeholder="中文解释（可选）">
+        <button class="toolbar-btn primary" id="btn-add-term">添加</button>
+      </div>
+      <div class="glossary-filter-tabs">
+        <button class="glossary-filter-btn active all" data-cat="all">全部</button>
+        <button class="glossary-filter-btn theory" data-cat="theory">理论框架</button>
+        <button class="glossary-filter-btn name" data-cat="name">人名</button>
+        <button class="glossary-filter-btn concept" data-cat="concept">核心概念</button>
+      </div>
+      <div id="terms-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 上传模态框 -->
+<div id="upload-modal">
+  <div class="upload-box">
+    <h2>添加文献</h2>
+    <div class="upload-tabs">
+      <div class="upload-tab active" data-upload-tab="pdf">PDF 文件</div>
+      <div class="upload-tab" data-upload-tab="url">网页链接</div>
+    </div>
+
+    <!-- PDF 上传 -->
+    <div class="upload-section active" id="upload-pdf">
+      <div class="upload-drop" id="drop-zone">
+        <input type="file" id="file-input" accept=".pdf">
+        <div id="drop-text">点击选择 PDF 或拖拽到此处</div>
+      </div>
+      <div class="form-row">
+        <label>标题（可覆盖自动提取）</label>
+        <input type="text" id="pdf-title" placeholder="留空自动提取">
+      </div>
+      <div class="form-row">
+        <label>作者</label>
+        <input type="text" id="pdf-authors" placeholder="留空自动提取">
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="form-row" style="flex:1">
+          <label>年份</label>
+          <input type="number" id="pdf-year" placeholder="如 2003">
+        </div>
+        <div class="form-row" style="flex:1">
+          <label>原文语言</label>
+          <select id="pdf-lang">
+            <option value="">自动检测</option>
+            <option value="en">英语</option>
+            <option value="it">意大利语</option>
+            <option value="fr">法语</option>
+            <option value="de">德语</option>
+            <option value="es">西班牙语</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>期刊/出处（可选）</label>
+        <input type="text" id="pdf-journal" placeholder="如 Semiotica">
+      </div>
+    </div>
+
+    <!-- URL 导入 -->
+    <div class="upload-section" id="upload-url">
+      <div class="form-row">
+        <label>网页链接</label>
+        <input type="url" id="url-input" placeholder="https://...">
+      </div>
+      <div class="form-row">
+        <label>标题</label>
+        <input type="text" id="url-title" placeholder="文章标题">
+      </div>
+      <div class="form-row">
+        <label>作者</label>
+        <input type="text" id="url-authors" placeholder="作者姓名">
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="form-row" style="flex:1">
+          <label>年份</label>
+          <input type="number" id="url-year" placeholder="如 2003">
+        </div>
+        <div class="form-row" style="flex:1">
+          <label>原文语言</label>
+          <select id="url-lang">
+            <option value="">自动检测</option>
+            <option value="en">英语</option>
+            <option value="it">意大利语</option>
+            <option value="fr">法语</option>
+            <option value="de">德语</option>
+            <option value="es">西班牙语</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="upload-progress" style="display:none">
+      <div class="progress-bar-wrap"><div class="progress-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:4px" id="upload-status"></div>
+    </div>
+
+    <div class="upload-actions">
+      <button class="toolbar-btn" id="btn-cancel-upload">取消</button>
+      <button class="toolbar-btn primary" id="btn-confirm-upload">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 单词悬浮解释 -->
+<div id="word-tooltip">
+  <div class="word-tooltip-term" id="word-tooltip-term"></div>
+  <div class="word-tooltip-body" id="word-tooltip-body">解释中…</div>
+</div>
+
+<!-- 段落追问浮层 -->
+<div id="ask-bubble">
+  <button id="ask-bubble-btn">追问</button>
+</div>
+<div id="ask-panel">
+  <div class="ask-panel-header">
+    <span class="ask-panel-selected" id="ask-panel-selected"></span>
+    <button class="ask-panel-close" id="ask-panel-close">×</button>
+  </div>
+  <div class="ask-input-row">
+    <input type="text" id="ask-input" placeholder="这段在说什么？这个概念怎么理解？">
+    <button id="ask-submit">发送</button>
+  </div>
+  <div class="ask-answer" id="ask-answer"></div>
+</div>
+
+<!-- 右键上下文菜单 -->
+<div id="card-context-menu" class="context-menu" style="display:none">
+  <div class="cm-item" id="cm-edit">✏️ 编辑卡片</div>
+  <div class="cm-item cm-has-sub" id="cm-move">📁 移动到书架 <span>›</span>
+    <div class="cm-submenu" id="cm-shelf-list"></div>
+  </div>
+  <div class="cm-sep"></div>
+  <div class="cm-item cm-danger" id="cm-delete">🗑 删除</div>
+</div>
+
+<!-- 编辑卡片 modal -->
+<div id="edit-modal" style="display:none">
+  <div class="edit-box">
+    <div class="edit-header"><h3>编辑文献信息</h3><button id="edit-close">×</button></div>
+    <div class="form-row"><label>标题</label><input id="edit-title" type="text"></div>
+    <div class="form-row"><label>作者</label><input id="edit-authors" type="text"></div>
+    <div style="display:flex;gap:8px">
+      <div class="form-row" style="flex:1"><label>年份</label><input id="edit-year" type="number"></div>
+      <div class="form-row" style="flex:1"><label>期刊</label><input id="edit-journal" type="text"></div>
+    </div>
+    <div class="form-row">
+      <label>语言</label>
+      <select id="edit-lang">
+        <option value="en">英语</option>
+        <option value="it">意大利语</option>
+        <option value="fr">法语</option>
+        <option value="de">德语</option>
+        <option value="es">西班牙语</option>
+        <option value="zh">中文</option>
+      </select>
+    </div>
+    <div class="form-row"><label>关键词（逗号分隔）</label><input id="edit-keywords" type="text" placeholder="如: semiotics, sign, Peirce"></div>
+    <div class="edit-actions">
+      <button class="toolbar-btn" id="edit-cancel">取消</button>
+      <button class="toolbar-btn primary" id="edit-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 通知 -->
+<div id="toast"></div>
+
+<!-- JS 模块 -->
+<script src="/js/api.js"></script>
+<script src="/js/store.js"></script>
+<script src="/js/utils/highlighter.js"></script>
+<script src="/js/views/glossary.js"></script>
+<script src="/js/views/sidebar.js"></script>
+<script src="/js/views/reader.js"></script>
+<script src="/js/views/library.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
