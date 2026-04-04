@@ -192,6 +192,50 @@ async function cleanText(rawText) {
   return results.join('\n\n') + (rawText.length > 10000 ? '\n\n' + rawText.slice(10000) : '');
 }
 
+async function restructureOCRText(paragraphs) {
+  // 把段落拼回纯文本，送给 DeepSeek 重新整理排版
+  const textParas = paragraphs.filter(p => p.para_type !== 'image');
+  const fullText  = textParas.map(p => p.content).join('\n\n');
+
+  // 最多处理 20000 字符（约 10 页），超出部分保留原样供用户按需手动清洗
+  const LIMIT = 20000;
+  const toProcess = fullText.slice(0, LIMIT);
+  const overflow  = fullText.length > LIMIT ? fullText.slice(LIMIT) : '';
+
+  // 按 ~3000 字符切块，优先在段落边界断开
+  const CHUNK = 3000;
+  const chunks = [];
+  let pos = 0;
+  while (pos < toProcess.length) {
+    let end = Math.min(pos + CHUNK, toProcess.length);
+    if (end < toProcess.length) {
+      const brk = toProcess.lastIndexOf('\n\n', end);
+      if (brk > pos + 800) end = brk + 2;
+    }
+    chunks.push(toProcess.slice(pos, end));
+    pos = end;
+  }
+
+  const cleaned = [];
+  for (const chunk of chunks) {
+    try {
+      const result = await chat(CLEAN_SYSTEM, chunk, { temperature: 0.1, max_tokens: 4096 });
+      cleaned.push(result);
+    } catch {
+      cleaned.push(chunk); // 出错时保留原文
+    }
+  }
+
+  const cleanedText = cleaned.join('\n\n') + (overflow ? '\n\n' + overflow : '');
+
+  const { segmentPlainText } = require('./pdfParser');
+  const newParas = segmentPlainText(cleanedText);
+
+  // 重新编号
+  newParas.forEach((p, i) => { p.seq = i + 1; });
+  return newParas;
+}
+
 async function checkOllama() {
   return !!API_KEY;
 }
@@ -228,4 +272,4 @@ async function extractKeywords(text) {
   return [];
 }
 
-module.exports = { translate, extractTerms, analyzeLink, generateResearchNote, cleanText, cleanParagraph, extractMetadataAI, extractKeywords, classifyPaper, explainWord, askAboutText, checkOllama, MODEL };
+module.exports = { translate, extractTerms, analyzeLink, generateResearchNote, cleanText, cleanParagraph, extractMetadataAI, extractKeywords, classifyPaper, explainWord, askAboutText, checkOllama, restructureOCRText, MODEL };

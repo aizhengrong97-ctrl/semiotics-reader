@@ -618,8 +618,9 @@ if __name__ == '__main__':
             # 先用 fitz 扫描页眉页脚，再解析正文
             paragraphs = parse_markdown(md, excluded)
 
+        # 扫描件的整页图片本身就是内容，不需要再提取嵌入图片
         # 提取图片，用图题匹配精确定位，插入段落流
-        if img_dir:
+        if img_dir and not is_ocr:
             import fitz as _fitz
             images = extract_images_with_captions(pdf_path, img_dir)
             total_pages = len(_fitz.open(pdf_path))

@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const db = require('../db');
 const { parsePdf, extractMetadata, segmentParagraphs } = require('../services/pdfParser');
-const { cleanText, extractMetadataAI, extractKeywords, classifyPaper } = require('../services/ollama');
+const { cleanText, extractMetadataAI, extractKeywords, classifyPaper, restructureOCRText } = require('../services/ollama');
 
 const router = express.Router();
 
@@ -97,8 +97,18 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     // 将用户指定的语言传给 Python（用于 OCR 扫描件时选择正确的 Tesseract 语言包）
     const langHint = req.body.language || '';
     const pdfResult = await parsePdf(filePath, imgDir, langHint);
-    const { paragraphs, raw_md } = pdfResult;
+    let { paragraphs, raw_md } = pdfResult;
     const meta = extractMetadata({}, raw_md);
+
+    // 扫描件：先用 AI 整理 OCR 识别出的乱序文字，再做元数据提取
+    if (pdfResult.is_ocr && paragraphs.length > 0) {
+      try {
+        paragraphs = await restructureOCRText(paragraphs);
+      } catch (e) {
+        console.error('[OCR restructure] 失败，保留原始段落：', e.message);
+      }
+    }
+
     // AI 识别元数据 + 关键词（并行）
     const [aiMeta, keywords, category] = await Promise.all([
       extractMetadataAI(raw_md),

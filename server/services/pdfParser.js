@@ -503,4 +503,4 @@ function segmentPlainText(text) {
   return paragraphs;
 }
 
-module.exports = { parsePdf, extractMetadata, segmentParagraphs };
+module.exports = { parsePdf, extractMetadata, segmentParagraphs, segmentPlainText };
